@@ -1,0 +1,9 @@
+{
+  "_notes": ["The one device for Assignment B. This is a fictional training example."],
+  "device": {
+    "code": "DEV-01",
+    "name": "Portable ECG Monitor PX-1",
+    "intended_use": "Battery-powered 3-lead ECG monitor for adult patients, used by trained nurses in clinics and wards to display heart rhythm and raise an alarm on abnormal heart rate. Not for home use or for patients under 18.",
+    "class": "IIa (training example)"
+  }
+}

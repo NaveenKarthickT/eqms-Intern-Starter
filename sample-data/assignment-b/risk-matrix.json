@@ -1,0 +1,42 @@
+{
+  "_notes": [
+    "The fixed risk matrix for Assignment B. Load it as seed data; the matrix itself is not editable in the Must-haves.",
+    "matrix[severity - 1][probability - 1] gives the level: 'A' = Acceptable, 'N' = Not acceptable.",
+    "scoring_examples are ready-made test cases for your scoring function."
+  ],
+  "severity": [
+    { "level": 1, "name": "Negligible", "description": "Inconvenience or temporary discomfort; no treatment needed" },
+    { "level": 2, "name": "Minor", "description": "Temporary injury that needs minor treatment, e.g. a first-aid burn" },
+    { "level": 3, "name": "Serious", "description": "Injury needing professional medical treatment" },
+    { "level": 4, "name": "Critical", "description": "Permanent impairment or life-threatening injury" },
+    { "level": 5, "name": "Catastrophic", "description": "Death" }
+  ],
+  "probability": [
+    { "level": 1, "name": "Improbable", "description": "Less than 1 in 1,000,000 uses" },
+    { "level": 2, "name": "Remote", "description": "1 in 100,000 to 1 in 1,000,000 uses" },
+    { "level": 3, "name": "Occasional", "description": "1 in 1,000 to 1 in 100,000 uses" },
+    { "level": 4, "name": "Probable", "description": "1 in 10 to 1 in 1,000 uses" },
+    { "level": 5, "name": "Frequent", "description": "More than 1 in 10 uses" }
+  ],
+  "matrix_rows_are": "severity 1 to 5 (top to bottom)",
+  "matrix_columns_are": "probability 1 to 5 (left to right)",
+  "matrix": [
+    ["A", "A", "A", "A", "A"],
+    ["A", "A", "A", "N", "N"],
+    ["A", "A", "N", "N", "N"],
+    ["A", "N", "N", "N", "N"],
+    ["A", "N", "N", "N", "N"]
+  ],
+  "scoring_examples": [
+    { "severity": 1, "probability": 5, "expected": "Acceptable" },
+    { "severity": 2, "probability": 3, "expected": "Acceptable" },
+    { "severity": 2, "probability": 4, "expected": "Not acceptable" },
+    { "severity": 3, "probability": 2, "expected": "Acceptable" },
+    { "severity": 3, "probability": 3, "expected": "Not acceptable" },
+    { "severity": 4, "probability": 1, "expected": "Acceptable" },
+    { "severity": 4, "probability": 2, "expected": "Not acceptable" },
+    { "severity": 5, "probability": 1, "expected": "Acceptable" },
+    { "severity": 0, "probability": 3, "expected": "error: severity must be 1-5" },
+    { "severity": 3, "probability": 6, "expected": "error: probability must be 1-5" }
+  ]
+}

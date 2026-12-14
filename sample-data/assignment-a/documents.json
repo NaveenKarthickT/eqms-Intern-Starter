@@ -1,0 +1,105 @@
+{
+  "_notes": [
+    "Sample controlled documents for Assignment A. Import them with your own seed script into the tables you design.",
+    "owner/approved_by are seed-user emails. SOP-002 has two revisions: Rev 1 is Obsolete because Rev 2 is Effective.",
+    "SOP-004 is In review and was written by author@eqms.local — use it to test that an author cannot approve their own document.",
+    "Dates are YYYY-MM-DD."
+  ],
+  "documents": [
+    {
+      "number": "SOP-001",
+      "title": "Control of Documents",
+      "type": "SOP",
+      "revisions": [
+        {
+          "revision": 1,
+          "status": "Effective",
+          "owner": "qm@eqms.local",
+          "reason_for_change": "First issue",
+          "effective_date": "2026-06-01",
+          "approved_by": "approver@eqms.local",
+          "approved_at": "2026-05-28T10:15:00+05:30",
+          "summary": "How controlled documents are numbered, reviewed, approved, issued and made obsolete."
+        }
+      ]
+    },
+    {
+      "number": "SOP-002",
+      "title": "Corrective and Preventive Action (CAPA)",
+      "type": "SOP",
+      "revisions": [
+        {
+          "revision": 1,
+          "status": "Obsolete",
+          "owner": "qm@eqms.local",
+          "reason_for_change": "First issue",
+          "effective_date": "2025-11-01",
+          "approved_by": "approver@eqms.local",
+          "approved_at": "2025-10-27T16:40:00+05:30",
+          "summary": "How problems are logged, investigated and closed."
+        },
+        {
+          "revision": 2,
+          "status": "Effective",
+          "owner": "qm@eqms.local",
+          "reason_for_change": "Added mandatory effectiveness check before closure (internal audit finding IA-2026-03)",
+          "effective_date": "2026-08-15",
+          "approved_by": "approver@eqms.local",
+          "approved_at": "2026-08-12T11:05:00+05:30",
+          "summary": "How problems are logged, investigated, fixed and checked for effectiveness before closure."
+        }
+      ]
+    },
+    {
+      "number": "SOP-003",
+      "title": "Cleaning and Maintenance of the Test Bench",
+      "type": "SOP",
+      "revisions": [
+        {
+          "revision": 1,
+          "status": "Effective",
+          "owner": "author@eqms.local",
+          "reason_for_change": "First issue",
+          "effective_date": "2026-09-10",
+          "approved_by": "approver@eqms.local",
+          "approved_at": "2026-09-08T14:20:00+05:30",
+          "summary": "Daily cleaning and weekly maintenance steps for the electrical safety test bench."
+        }
+      ]
+    },
+    {
+      "number": "SOP-004",
+      "title": "Incoming Inspection of Purchased Components",
+      "type": "SOP",
+      "revisions": [
+        {
+          "revision": 1,
+          "status": "In review",
+          "owner": "author@eqms.local",
+          "reason_for_change": "First issue",
+          "effective_date": null,
+          "approved_by": null,
+          "approved_at": null,
+          "summary": "Sampling plan and checks for components received from suppliers."
+        }
+      ]
+    },
+    {
+      "number": "FRM-001",
+      "title": "Training Record Form",
+      "type": "Form",
+      "revisions": [
+        {
+          "revision": 1,
+          "status": "Draft",
+          "owner": "author2@eqms.local",
+          "reason_for_change": "First issue",
+          "effective_date": null,
+          "approved_by": null,
+          "approved_at": null,
+          "summary": "Form to record who was trained on which document revision, and when."
+        }
+      ]
+    }
+  ]
+}

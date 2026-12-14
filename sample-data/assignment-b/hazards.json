@@ -1,0 +1,144 @@
+{
+  "_notes": [
+    "10 sample hazards for DEV-01. Initial scores only; your app computes the level from risk-matrix.json.",
+    "RSK-01 to RSK-04 come with sample controls so you can test the closure rules:",
+    "  RSK-01: all controls verified Pass, residual acceptable -> can be Closed.",
+    "  RSK-02: one control Fail -> must NOT close.",
+    "  RSK-03: one control not yet verified -> must NOT close.",
+    "  RSK-04: controls Pass but residual still Not acceptable -> must NOT close.",
+    "RSK-05 to RSK-10 have no controls yet: add them in your app.",
+    "control type: 'design' = inherent safety by design, 'protective' = protective measure, 'information' = warning, label or training."
+  ],
+  "device_code": "DEV-01",
+  "hazards": [
+    {
+      "id": "RSK-01",
+      "category": "Electrical energy",
+      "hazard": "Mains voltage from the charger",
+      "sequence_of_events": "Charger insulation fails while the monitor is charging next to the patient",
+      "hazardous_situation": "Patient touches the monitor case while it is live",
+      "harm": "Electric shock",
+      "initial_severity": 4,
+      "initial_probability": 3,
+      "controls": [
+        { "description": "Use a medical-grade charger with double insulation (IEC 60601-1)", "type": "design", "verification_test_id": "TC-01 Dielectric strength test", "result": "Pass" },
+        { "description": "Monitor runs on battery only; charging port disabled while leads are connected", "type": "design", "verification_test_id": "TC-02 Charging interlock test", "result": "Pass" }
+      ],
+      "residual_severity": 4,
+      "residual_probability": 1
+    },
+    {
+      "id": "RSK-02",
+      "category": "Thermal energy",
+      "hazard": "Battery overheating",
+      "sequence_of_events": "Battery cell is damaged and overheats during use",
+      "hazardous_situation": "Hot device case rests against patient's skin",
+      "harm": "Skin burn",
+      "initial_severity": 2,
+      "initial_probability": 4,
+      "controls": [
+        { "description": "Battery management chip cuts power above 60 °C", "type": "design", "verification_test_id": "TC-05 Over-temperature cut-off test", "result": "Fail" },
+        { "description": "Label: do not place device directly on skin", "type": "information", "verification_test_id": "TC-06 Label review", "result": "Pass" }
+      ],
+      "residual_severity": 2,
+      "residual_probability": 2
+    },
+    {
+      "id": "RSK-03",
+      "category": "Software",
+      "hazard": "Heart-rate algorithm miscounts beats",
+      "sequence_of_events": "Noise from patient movement is counted as heartbeats",
+      "hazardous_situation": "Nurse sees a normal heart rate during a real arrhythmia",
+      "harm": "Delayed treatment of arrhythmia",
+      "initial_severity": 4,
+      "initial_probability": 3,
+      "controls": [
+        { "description": "Motion-artefact filter in the beat-detection algorithm", "type": "design", "verification_test_id": "TC-09 Algorithm test against MIT-BIH noise database", "result": null },
+        { "description": "'Signal quality low' indicator on screen", "type": "protective", "verification_test_id": "TC-10 Signal quality indicator test", "result": "Pass" }
+      ],
+      "residual_severity": 4,
+      "residual_probability": 1
+    },
+    {
+      "id": "RSK-04",
+      "category": "Alarm",
+      "hazard": "Alarm sound too quiet",
+      "sequence_of_events": "Alarm volume set to minimum on a busy ward",
+      "hazardous_situation": "Nurse does not hear a high-heart-rate alarm",
+      "harm": "Delayed treatment",
+      "initial_severity": 4,
+      "initial_probability": 4,
+      "controls": [
+        { "description": "Training: check alarm volume at start of every shift", "type": "information", "verification_test_id": "TC-12 Training material review", "result": "Pass" }
+      ],
+      "residual_severity": 4,
+      "residual_probability": 3
+    },
+    {
+      "id": "RSK-05",
+      "category": "Biological",
+      "hazard": "Reusable lead wires carry infection",
+      "sequence_of_events": "Lead wires are not cleaned between patients",
+      "hazardous_situation": "Next patient's skin contacts contaminated leads",
+      "harm": "Skin infection",
+      "initial_severity": 3,
+      "initial_probability": 3,
+      "controls": []
+    },
+    {
+      "id": "RSK-06",
+      "category": "Biological",
+      "hazard": "Electrode adhesive irritates skin",
+      "sequence_of_events": "Electrodes left on for more than 24 hours",
+      "hazardous_situation": "Prolonged contact of adhesive with skin",
+      "harm": "Skin irritation or allergic reaction",
+      "initial_severity": 2,
+      "initial_probability": 4,
+      "controls": []
+    },
+    {
+      "id": "RSK-07",
+      "category": "Use error",
+      "hazard": "Leads connected to wrong positions",
+      "sequence_of_events": "Nurse swaps RA and LA leads",
+      "hazardous_situation": "Displayed ECG is inverted and misread",
+      "harm": "Wrong diagnosis",
+      "initial_severity": 3,
+      "initial_probability": 4,
+      "controls": []
+    },
+    {
+      "id": "RSK-08",
+      "category": "Mechanical",
+      "hazard": "Device falls from bed rail",
+      "sequence_of_events": "Mounting clip breaks",
+      "hazardous_situation": "Device drops onto patient",
+      "harm": "Bruising",
+      "initial_severity": 2,
+      "initial_probability": 3,
+      "controls": []
+    },
+    {
+      "id": "RSK-09",
+      "category": "Electromagnetic",
+      "hazard": "Interference from nearby equipment",
+      "sequence_of_events": "Electrosurgical unit used near the monitor",
+      "hazardous_situation": "Monitor shows false readings or freezes",
+      "harm": "Delayed treatment",
+      "initial_severity": 4,
+      "initial_probability": 2,
+      "controls": []
+    },
+    {
+      "id": "RSK-10",
+      "category": "Data",
+      "hazard": "Readings saved against the wrong patient",
+      "sequence_of_events": "Previous patient's ID not cleared before next use",
+      "hazardous_situation": "Clinician reviews another patient's ECG history",
+      "harm": "Wrong treatment decision",
+      "initial_severity": 4,
+      "initial_probability": 3,
+      "controls": []
+    }
+  ]
+}

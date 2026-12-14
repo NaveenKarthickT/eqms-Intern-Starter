@@ -1,0 +1,47 @@
+{
+  "_notes": [
+    "Sample CAPAs for Assignment A, one at each stage. owner is a seed-user email.",
+    "CAPA-002 has a root cause but no action yet, so trying to close it must be refused."
+  ],
+  "capas": [
+    {
+      "number": "CAPA-001",
+      "source": "Complaint",
+      "title": "Wrong product label printed on batch B-0412",
+      "description": "Customer received units labelled with the previous model number. 40 units affected.",
+      "owner": "qm@eqms.local",
+      "raised_by": "author@eqms.local",
+      "raised_on": "2026-11-20",
+      "due_date": "2026-12-20",
+      "status": "Open",
+      "root_cause": null,
+      "action": null
+    },
+    {
+      "number": "CAPA-002",
+      "source": "Internal audit",
+      "title": "Test bench calibration overdue by 3 weeks",
+      "description": "Audit IA-2026-07 found the bench last calibrated in August; due date was 1 November.",
+      "owner": "qm@eqms.local",
+      "raised_by": "author2@eqms.local",
+      "raised_on": "2026-11-28",
+      "due_date": "2026-12-15",
+      "status": "Root cause found",
+      "root_cause": "Calibration due dates were tracked in a personal spreadsheet; no reminder when the owner was on leave.",
+      "action": null
+    },
+    {
+      "number": "CAPA-003",
+      "source": "Internal",
+      "title": "Two SOPs in use without approval signatures",
+      "description": "Printed copies of SOP-003 draft found on the shop floor.",
+      "owner": "qm@eqms.local",
+      "raised_by": "author@eqms.local",
+      "raised_on": "2026-09-02",
+      "due_date": "2026-10-02",
+      "status": "Closed",
+      "root_cause": "Drafts were saved in the shared folder with the same name as effective documents.",
+      "action": "Moved drafts to a restricted folder; all printed copies stamped 'Uncontrolled'; staff briefed on 2026-09-20."
+    }
+  ]
+}
