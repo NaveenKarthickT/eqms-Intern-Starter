@@ -24,6 +24,7 @@ services:
       - "4000:4000"
     volumes:
       - ./api:/app
+      - ./sample-data:/sample-data:ro
       - /app/node_modules
     depends_on:
       db:
