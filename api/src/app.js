@@ -5,7 +5,14 @@ const { router: authRouter, requireAuth, requireRole } = require('./auth');
 const { ROLES } = require('./roles');
 
 const app = express();
-app.use(cors());
+const corsOrigin = process.env.CORS_ORIGIN;
+app.use(
+  cors(
+    corsOrigin
+      ? { origin: corsOrigin.split(',').map((s) => s.trim()).filter(Boolean) }
+      : undefined
+  )
+);
 app.use(express.json());
 
 app.get('/api/health', async (req, res) => {

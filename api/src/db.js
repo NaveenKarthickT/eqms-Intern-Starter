@@ -4,9 +4,12 @@
 require('dotenv').config();
 const { Pool } = require('pg');
 
+const connectionString =
+  process.env.DATABASE_URL || 'postgres://eqms:eqms@localhost:5432/eqms';
+
 const pool = new Pool({
-  connectionString:
-    process.env.DATABASE_URL || 'postgres://eqms:eqms@localhost:5432/eqms',
+  connectionString,
+  ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
 });
 
 module.exports = {

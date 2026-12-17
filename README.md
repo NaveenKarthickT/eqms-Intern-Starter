@@ -79,3 +79,14 @@ Every user's password is `Password@123`.
 - **Always pass values as query parameters** (`$1`, `$2`), never by joining strings into SQL.
 - **Never edit a migration that has already run.** Add a new one.
 - Commit at least once a day with a message that says what changed.
+
+## Production deployment
+
+1. Copy `.env.prod.example` to `.env.prod` and set strong values for `POSTGRES_PASSWORD` and `JWT_SECRET` (set `RUN_SEED=true` only for staging/demo deployments).
+2. Build and start the production stack (PostgreSQL 16 + API + Nginx serving `web/dist` and proxying `/api`):
+
+```bash
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+```
+
+3. Verify `/api/health` returns `{"ok":true}` and `/` returns HTTP `200`. For managed PaaS deployments, set `DATABASE_SSL=true`, `CORS_ORIGIN`, and optionally `VITE_API_BASE` at web build time.

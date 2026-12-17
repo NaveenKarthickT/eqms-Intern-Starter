@@ -5,6 +5,7 @@
 //   await api.post('/api/documents', { title: 'Cleaning SOP' });
 
 const TOKEN_KEY = 'eqms_token';
+const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),
@@ -17,7 +18,7 @@ async function request(method, url, body) {
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(url, {
+  const res = await fetch(`${API_BASE}${url}`, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
