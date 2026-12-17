@@ -34,10 +34,12 @@ app.get(
 );
 
 // ---------------------------------------------------------------------------
-// Add your routers here, for example:
-//   app.use('/api/documents', require('./routes/documents'));
-//   app.use('/api/hazards', require('./routes/hazards'));
+// Module routers
 // ---------------------------------------------------------------------------
+app.use('/api/documents', require('./routes/documents'));
+app.use('/api/capas', require('./routes/capas'));
+app.use('/api/risks', require('./routes/risks'));
+app.use('/api/audit-logs', require('./routes/audit'));
 
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 

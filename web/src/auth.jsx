@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { api, tokenStore } from './api.js';
 
 const AuthContext = createContext(null);
@@ -49,7 +49,19 @@ export function RequireAuth({ roles, children }) {
   if (loading) return <p className="muted">Loading…</p>;
   if (!user) return <Navigate to="/login" replace />;
   if (roles && !roles.includes(user.role)) {
-    return <p className="error">You don't have access to this page.</p>;
+    return (
+      <div className="card stack">
+        <span className="badge badge-danger" style={{ alignSelf: 'flex-start' }}>403 · Access Restricted</span>
+        <h2 style={{ margin: 0 }}>You don&apos;t have access to this workspace</h2>
+        <p className="muted small" style={{ margin: 0 }}>
+          Signed in as <strong>{user.email}</strong> (role: <strong>{user.role}</strong>). Allowed roles:{' '}
+          {roles.join(', ')}.
+        </p>
+        <div>
+          <Link to="/"><button type="button" className="secondary">Back to Dashboard</button></Link>
+        </div>
+      </div>
+    );
   }
   return children;
 }
