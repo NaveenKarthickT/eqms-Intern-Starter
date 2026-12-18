@@ -693,6 +693,35 @@ a:hover { text-decoration: underline; }
 }
 .matrix-A { background: var(--ok-bg); color: var(--ok-text); font-weight: 700; }
 .matrix-N { background: var(--danger-bg); color: var(--danger-text); font-weight: 700; }
+.matrix-cell-initial {
+  box-shadow: inset 0 0 0 2.5px #d97706;
+}
+.matrix-cell-residual {
+  box-shadow: inset 0 0 0 2.5px #1d4ed8;
+}
+.matrix-cell-both {
+  box-shadow: inset 0 0 0 2.5px #1d4ed8;
+}
+.matrix-pin {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.matrix-pin-initial {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+.matrix-pin-residual {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #3b82f6;
+}
 
 .demo-chip {
   background: var(--surface-subtle);

@@ -16,6 +16,7 @@ import {
   PenIcon,
   PlusIcon,
   ShieldCheckIcon,
+  SlidersIcon,
   XCircleIcon,
 } from '../components/Icons.jsx';
 
@@ -23,6 +24,7 @@ export default function HazardDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const [hazard, setHazard] = useState(null);
+  const [matrix, setMatrix] = useState(null);
   const [activeTab, setActiveTab] = useState('controls');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -38,8 +40,12 @@ export default function HazardDetail() {
   async function load() {
     setError('');
     try {
-      const data = await api.get(`/api/risks/hazards/${id}`);
+      const [data, matrixData] = await Promise.all([
+        api.get(`/api/risks/hazards/${id}`),
+        api.get('/api/risks/matrix'),
+      ]);
       setHazard(data);
+      setMatrix(matrixData);
       setResSev(data.residual_severity ?? '');
       setResProb(data.residual_probability ?? '');
     } catch (err) {
@@ -229,6 +235,81 @@ export default function HazardDetail() {
         {error && <div className="callout callout-danger">{error}</div>}
         {notice && <div className="callout callout-ok"><CheckCircleIcon size={16} /><span>{notice}</span></div>}
       </div>
+
+      {matrix && (
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title">
+                <span className="icon-badge blue"><SlidersIcon size={16} /></span>
+                {hazard.code} Individual Risk Matrix (5×5)
+              </h2>
+              <p className="muted small" style={{ margin: '4px 0 0 0' }}>
+                <strong>A</strong> = Acceptable · <strong>N</strong> = Not acceptable · Highlighted cells show this hazard&apos;s risk position before and after mitigation.
+              </p>
+            </div>
+            <div className="row" style={{ gap: 8 }}>
+              <span className="matrix-pin matrix-pin-initial">
+                Initial: S{hazard.initial_severity} × P{hazard.initial_probability}
+              </span>
+              {hazard.residual_risk ? (
+                <span className="matrix-pin matrix-pin-residual">
+                  Residual: S{hazard.residual_severity} × P{hazard.residual_probability}
+                </span>
+              ) : (
+                <span className="badge badge-muted">Residual: Not assessed</span>
+              )}
+            </div>
+          </div>
+
+          <div className="table-wrap">
+            <table className="matrix-table">
+              <thead>
+                <tr>
+                  <th>Severity \ Probability</th>
+                  {matrix.probability.map((p) => (
+                    <th key={p.level} title={p.description}>{p.level}. {p.name}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {matrix.severity.map((s, sIdx) => (
+                  <tr key={s.level}>
+                    <th title={s.description}>{s.level}. {s.name}</th>
+                    {matrix.matrix[sIdx].map((cell, pIdx) => {
+                      const prob = pIdx + 1;
+                      const isInitial =
+                        hazard.initial_severity === s.level && hazard.initial_probability === prob;
+                      const isResidual =
+                        hazard.residual_severity === s.level && hazard.residual_probability === prob;
+                      const cellHighlight =
+                        isInitial && isResidual
+                          ? ' matrix-cell-both'
+                          : isResidual
+                          ? ' matrix-cell-residual'
+                          : isInitial
+                          ? ' matrix-cell-initial'
+                          : '';
+
+                      return (
+                        <td key={pIdx} className={`matrix-${cell}${cellHighlight}`}>
+                          <div>{cell}</div>
+                          {isInitial && (
+                            <div className="matrix-pin matrix-pin-initial">Initial</div>
+                          )}
+                          {isResidual && (
+                            <div className="matrix-pin matrix-pin-residual">Residual</div>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       <div className="tab-bar">
         <button
