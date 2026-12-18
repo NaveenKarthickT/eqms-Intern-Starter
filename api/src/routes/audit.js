@@ -7,7 +7,7 @@ const { httpError } = require('../utils/http');
 const router = express.Router();
 
 const TRACK_A_ENTITIES = ['document_revision', 'capa'];
-const TRACK_B_ENTITIES = ['hazard', 'risk_control'];
+const TRACK_B_ENTITIES = ['hazard', 'risk_control', 'device'];
 
 router.get('/', requireAuth, async (req, res, next) => {
   try {

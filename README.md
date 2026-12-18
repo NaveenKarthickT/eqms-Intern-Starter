@@ -57,7 +57,7 @@ Every seed user's password is `Password@123`.
 
 ## Data Model & Relationships
 
-Defined across migrations `001_users.sql` through `006_audit_logs_track_b.sql` (`001_users.sql` is untouched):
+Defined across migrations `001_users.sql` through `007_audit_logs_device.sql` (`001_users.sql` is untouched):
 
 | Table | Migration | Purpose & Key Columns | Relationships & Constraints |
 | --- | --- | --- | --- |
@@ -69,7 +69,7 @@ Defined across migrations `001_users.sql` through `006_audit_logs_track_b.sql` (
 | `risk_matrix_cells` | `005_risk_register.sql` | Fixed 5×5 risk matrix lookup (`severity`, `probability`, `level`) | Composite PK `(severity, probability)` (`1..5`); `level IN ('A', 'N')` |
 | `hazards` | `005_risk_register.sql` | Device hazards (`code`, `category`, `hazard`, `sequence_of_events`, `hazardous_situation`, `harm`, initial & residual scores, `status`, `closed_at`) | `device_id → devices(id)`, `owner_id` & `closed_by → users(id)`; scores checked `1..5`; residual pair must both be set or both null |
 | `risk_controls` | `005_risk_register.sql` | Mitigation controls & verification (`description`, `type`, `verification_test_id`, `result`, `verified_at`) | `hazard_id → hazards(id)`, `verified_by → users(id)`; unique `(hazard_id, verification_test_id)` |
-| `audit_logs` | `004_audit_logs.sql`, `006_audit_logs_track_b.sql` | Append-only audit trail (`entity_type`, `entity_id`, `action`, `from_status`, `to_status`, `e_signed`, `comment`) | `actor_id → users(id)`; `entity_type IN ('document_revision', 'capa', 'hazard', 'risk_control')` |
+| `audit_logs` | `004_audit_logs.sql`, `006_audit_logs_track_b.sql`, `007_audit_logs_device.sql` | Append-only audit trail (`entity_type`, `entity_id`, `action`, `from_status`, `to_status`, `e_signed`, `comment`) | `actor_id → users(id)`; `entity_type IN ('document_revision', 'capa', 'hazard', 'risk_control', 'device')` |
 
 ---
 
@@ -111,10 +111,12 @@ All endpoints (except `/api/health` and `/api/auth/login`) enforce `requireAuth`
 ### Track B — Risk Register (`/api/risks`)
 | Method & Path | Allowed Roles | Behavior & Guardrails |
 | --- | --- | --- |
-| `GET /api/risks/device` | `risk_engineer`, `reviewer`, `viewer`, `admin` | Active device (`DEV-01`); `403` for Track A roles |
+| `GET /api/risks/device` | `risk_engineer`, `reviewer`, `viewer`, `admin` | Primary active device (`DEV-01`); `403` for Track A roles |
+| `GET /api/risks/devices` | `risk_engineer`, `reviewer`, `viewer`, `admin` | Lists all registered devices with hazard counts |
+| `POST /api/risks/devices` | `admin` | Registers a new medical device (`409` on duplicate `code`, `403` for non-admin) |
 | `GET /api/risks/matrix` | `risk_engineer`, `reviewer`, `viewer`, `admin` | Fixed 5×5 severity/probability scales and matrix |
 | `POST /api/risks/score` | `risk_engineer`, `reviewer`, `viewer`, `admin` | Server-side matrix lookup; rejects inputs outside `1–5` with `400` |
-| `GET /api/risks/hazards` | `risk_engineer`, `reviewer`, `viewer`, `admin` | Filter (`status`, `category`, `risk_level`, `mitigation_state`, `search`), sort & paginate |
+| `GET /api/risks/hazards` | `risk_engineer`, `reviewer`, `viewer`, `admin` | Filter (`device_id`, `status`, `category`, `risk_level`, `mitigation_state`, `search`), sort & paginate |
 | `GET /api/risks/hazards/:id` | `risk_engineer`, `reviewer`, `viewer`, `admin` | Hazard detail, controls, computed `closure_eligibility`, and `audit_logs` |
 | `POST /api/risks/hazards` | `risk_engineer`, `admin` | Creates hazard with server-computed initial risk (`403` for `viewer`/`reviewer`) |
 | `PATCH /api/risks/hazards/:id` | `risk_engineer`, `admin` | Updates hazard details and residual `S × P`; `409` if `Closed` |

@@ -25,6 +25,7 @@ const TRACK_B_READ_ROLES = [ROLES.RISK_ENGINEER, ROLES.REVIEWER, ROLES.VIEWER, R
 const ENGINEER_ROLES = [ROLES.RISK_ENGINEER, ROLES.ADMIN];
 const VERIFY_CONTROL_ROLES = [ROLES.RISK_ENGINEER, ROLES.REVIEWER, ROLES.ADMIN];
 const REVIEWER_ROLES = [ROLES.REVIEWER, ROLES.ADMIN];
+const ADMIN_ROLES = [ROLES.ADMIN];
 
 const CONTROL_TYPES = ['design', 'protective', 'information'];
 const CONTROL_RESULTS = ['Pass', 'Fail'];
@@ -108,6 +109,56 @@ router.get('/device', requireAuth, requireRole(...TRACK_B_READ_ROLES), async (re
   }
 });
 
+router.get('/devices', requireAuth, requireRole(...TRACK_B_READ_ROLES), async (req, res, next) => {
+  try {
+    const { rows } = await db.query(
+      `SELECT d.*, COALESCE(COUNT(h.id), 0)::int AS hazard_count
+       FROM devices d
+       LEFT JOIN hazards h ON h.device_id = d.id
+       GROUP BY d.id
+       ORDER BY d.id ASC`
+    );
+    return res.json(rows);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/devices', requireAuth, requireRole(...ADMIN_ROLES), async (req, res, next) => {
+  try {
+    const code = requireText(req.body?.code, 'code').toUpperCase();
+    const name = requireText(req.body?.name, 'name');
+    const intendedUse = requireText(req.body?.intended_use, 'intended_use');
+    const deviceClass = requireText(req.body?.device_class, 'device_class');
+
+    const created = await db.transaction(async (client) => {
+      const { rows: existing } = await client.query('SELECT id FROM devices WHERE code = $1', [code]);
+      if (existing[0]) throw httpError(409, `Device code ${code} already exists`);
+
+      const { rows: inserted } = await client.query(
+        `INSERT INTO devices (code, name, intended_use, device_class, created_by)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING *`,
+        [code, name, intendedUse, deviceClass, req.user.id]
+      );
+
+      await recordAudit(client, {
+        entityType: 'device',
+        entityId: inserted[0].id,
+        action: 'CREATED',
+        actorId: req.user.id,
+        comment: `Registered device ${code} (${name})`,
+      });
+
+      return { ...inserted[0], hazard_count: 0 };
+    });
+
+    return res.status(201).json(created);
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.get('/matrix', requireAuth, requireRole(...TRACK_B_READ_ROLES), async (req, res, next) => {
   try {
     const { rows } = await db.query(
@@ -135,11 +186,16 @@ router.post('/score', requireAuth, requireRole(...TRACK_B_READ_ROLES), (req, res
 
 router.get('/hazards', requireAuth, requireRole(...TRACK_B_READ_ROLES), async (req, res, next) => {
   try {
-    const { status, category, risk_level: riskLevel, mitigation_state: mitigationState } = req.query;
+    const { status, category, device_id: deviceIdRaw, risk_level: riskLevel, mitigation_state: mitigationState } = req.query;
     const { orderBySql, limit, offset, search } = parseListQuery(req.query, HAZARD_SORT_COLUMNS, 'code', 'ASC');
     const conditions = [];
     const params = [];
 
+    if (deviceIdRaw) {
+      const deviceId = parseId(deviceIdRaw, 'device_id');
+      params.push(deviceId);
+      conditions.push(`h.device_id = $${params.length}`);
+    }
     if (status) {
       if (!HAZARD_STATUSES.includes(status)) throw httpError(400, `Invalid hazard status: ${status}`);
       params.push(status);

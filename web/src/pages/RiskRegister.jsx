@@ -34,7 +34,8 @@ const VIEW_TITLE = {
 
 export default function RiskRegister() {
   const { user } = useAuth();
-  const [device, setDevice] = useState(null);
+  const [devices, setDevices] = useState([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState('');
   const [matrix, setMatrix] = useState(null);
   const [pageTab, setPageTab] = useState('hazards');
   const [matrixMode, setMatrixMode] = useState('initial');
@@ -44,8 +45,15 @@ export default function RiskRegister() {
   const [riskLevelFilter, setRiskLevelFilter] = useState('');
   const [mitigationFilter, setMitigationFilter] = useState('');
   const [showCreate, setShowCreate] = useState(false);
+  const [showAddDevice, setShowAddDevice] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  const [devCode, setDevCode] = useState('');
+  const [devName, setDevName] = useState('');
+  const [devClass, setDevClass] = useState('IIa');
+  const [devIntendedUse, setDevIntendedUse] = useState('');
+  const [devBusy, setDevBusy] = useState(false);
 
   const [code, setCode] = useState('');
   const [category, setCategory] = useState('Electrical energy');
@@ -58,26 +66,36 @@ export default function RiskRegister() {
   const [busy, setBusy] = useState(false);
 
   const canCreate = ['risk_engineer', 'admin'].includes(user.role);
+  const isAdmin = user.role === 'admin';
   const isViewer = user.role === 'viewer';
 
-  async function load() {
+  async function load(overrideDeviceId) {
     setError('');
     try {
+      const [devList, matrixData] = await Promise.all([
+        api.get('/api/risks/devices'),
+        api.get('/api/risks/matrix'),
+      ]);
+      setDevices(devList);
+      setMatrix(matrixData);
+
+      const activeId =
+        overrideDeviceId !== undefined
+          ? overrideDeviceId
+          : selectedDeviceId || (devList[0] ? String(devList[0].id) : '');
+      if (!selectedDeviceId && activeId) {
+        setSelectedDeviceId(activeId);
+      }
+
       const qs = new URLSearchParams();
+      if (activeId) qs.set('device_id', activeId);
       if (statusFilter) qs.set('status', statusFilter);
       if (riskLevelFilter) qs.set('risk_level', riskLevelFilter);
       if (mitigationFilter) qs.set('mitigation_state', mitigationFilter);
       if (search.trim()) qs.set('search', search.trim());
       const queryStr = qs.toString() ? `?${qs.toString()}` : '';
 
-      const [devData, matrixData, hazData] = await Promise.all([
-        api.get('/api/risks/device'),
-        api.get('/api/risks/matrix'),
-        api.get(`/api/risks/hazards${queryStr}`),
-      ]);
-      setDevice(devData);
-      setMatrix(matrixData);
-      setHazards(hazData);
+      setHazards(await api.get(`/api/risks/hazards${queryStr}`));
     } catch (err) {
       setError(err.message);
     }
@@ -85,7 +103,34 @@ export default function RiskRegister() {
 
   useEffect(() => {
     load();
-  }, [statusFilter, riskLevelFilter, mitigationFilter, search]);
+  }, [selectedDeviceId, statusFilter, riskLevelFilter, mitigationFilter, search]);
+
+  async function onCreateDevice(e) {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+    setDevBusy(true);
+    try {
+      const created = await api.post('/api/risks/devices', {
+        code: devCode,
+        name: devName,
+        device_class: devClass,
+        intended_use: devIntendedUse,
+      });
+      setDevCode('');
+      setDevName('');
+      setDevClass('IIa');
+      setDevIntendedUse('');
+      setShowAddDevice(false);
+      setSelectedDeviceId(String(created.id));
+      setNotice(`Registered device ${created.code} (${created.name}).`);
+      await load(String(created.id));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDevBusy(false);
+    }
+  }
 
   async function onCreate(e) {
     e.preventDefault();
@@ -94,6 +139,7 @@ export default function RiskRegister() {
     setBusy(true);
     try {
       await api.post('/api/risks/hazards', {
+        device_id: selectedDeviceId ? Number(selectedDeviceId) : undefined,
         code,
         category,
         hazard: hazardText,
@@ -133,6 +179,8 @@ export default function RiskRegister() {
     ).length;
   }
 
+  const device = devices.find((d) => String(d.id) === String(selectedDeviceId)) || devices[0] || null;
+
   const previewCode = matrix?.matrix?.[Number(initSev) - 1]?.[Number(initProb) - 1];
   const previewLevel = previewCode === 'A' ? 'Acceptable' : previewCode === 'N' ? 'Not acceptable' : null;
 
@@ -145,12 +193,24 @@ export default function RiskRegister() {
             ISO 14971 Medical Device Hazard Analysis &amp; 5×5 Risk Matrix Scoring.
           </p>
         </div>
-        {canCreate && (
-          <button type="button" onClick={() => setShowCreate((v) => !v)}>
-            <PlusIcon size={15} />
-            {showCreate ? 'Close Form' : 'Log New Hazard'}
-          </button>
-        )}
+        <div className="row" style={{ gap: 8 }}>
+          {isAdmin && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setShowAddDevice((v) => !v)}
+            >
+              <CpuIcon size={15} />
+              {showAddDevice ? 'Close Device Form' : 'Add Device'}
+            </button>
+          )}
+          {canCreate && (
+            <button type="button" onClick={() => setShowCreate((v) => !v)}>
+              <PlusIcon size={15} />
+              {showCreate ? 'Close Form' : 'Log New Hazard'}
+            </button>
+          )}
+        </div>
       </div>
 
       {isViewer && (
@@ -162,6 +222,48 @@ export default function RiskRegister() {
         </div>
       )}
 
+      {showAddDevice && isAdmin && (
+        <form className="form-box stack" onSubmit={onCreateDevice}>
+          <div className="card-header" style={{ marginBottom: 4 }}>
+            <h2 className="card-title">
+              <span className="icon-badge blue"><CpuIcon size={16} /></span>
+              Register New Medical Device (Admin Only)
+            </h2>
+          </div>
+          <div className="grid-3">
+            <label>
+              Device Code
+              <input value={devCode} onChange={(e) => setDevCode(e.target.value)} placeholder="DEV-02" required />
+            </label>
+            <label>
+              Device Name
+              <input value={devName} onChange={(e) => setDevName(e.target.value)} placeholder="Infusion Pump Model X1" required />
+            </label>
+            <label>
+              Device Class
+              <input value={devClass} onChange={(e) => setDevClass(e.target.value)} placeholder="IIb" required />
+            </label>
+          </div>
+          <label>
+            Intended Use
+            <textarea
+              rows={2}
+              value={devIntendedUse}
+              onChange={(e) => setDevIntendedUse(e.target.value)}
+              placeholder="Describe clinical environment, target patient population, and primary function"
+              required
+            />
+          </label>
+          <div className="row" style={{ justifyContent: 'flex-end' }}>
+            <button type="button" className="secondary" onClick={() => setShowAddDevice(false)}>Cancel</button>
+            <button type="submit" disabled={devBusy}>
+              <PlusIcon size={14} />
+              {devBusy ? 'Registering…' : 'Register Device'}
+            </button>
+          </div>
+        </form>
+      )}
+
       {device && (
         <div className="card">
           <div className="card-header">
@@ -169,7 +271,22 @@ export default function RiskRegister() {
               <span className="icon-badge blue"><CpuIcon size={17} /></span>
               Active Device Profile
             </h2>
-            <span className="badge badge-info">{device.code}</span>
+            <div className="row" style={{ gap: 8 }}>
+              {devices.length > 1 && (
+                <select
+                  aria-label="Select active device"
+                  value={String(device.id)}
+                  onChange={(e) => setSelectedDeviceId(e.target.value)}
+                >
+                  {devices.map((d) => (
+                    <option key={d.id} value={String(d.id)}>
+                      {d.code} — {d.name} ({d.hazard_count})
+                    </option>
+                  ))}
+                </select>
+              )}
+              <span className="badge badge-info">{device.code}</span>
+            </div>
           </div>
           <div className="meta-grid">
             <div className="meta-box">

@@ -13,27 +13,37 @@ async function loginAs(email) {
 
 describe('Assignment B - Risk Register API & Scoring Matrix', () => {
   const createdHazardIds = [];
+  const createdDeviceIds = [];
 
   afterAll(async () => {
-    if (createdHazardIds.length > 0) {
+    if (createdHazardIds.length > 0 || createdDeviceIds.length > 0) {
       await db.transaction(async (client) => {
-        const { rows: ctrlRows } = await client.query(
-          'SELECT id FROM risk_controls WHERE hazard_id = ANY($1::int[])',
-          [createdHazardIds]
-        );
-        const ctrlIds = ctrlRows.map((c) => c.id);
-        if (ctrlIds.length > 0) {
-          await client.query(
-            "DELETE FROM audit_logs WHERE entity_type = 'risk_control' AND entity_id = ANY($1::int[])",
-            [ctrlIds]
+        if (createdHazardIds.length > 0) {
+          const { rows: ctrlRows } = await client.query(
+            'SELECT id FROM risk_controls WHERE hazard_id = ANY($1::int[])',
+            [createdHazardIds]
           );
-          await client.query('DELETE FROM risk_controls WHERE id = ANY($1::int[])', [ctrlIds]);
+          const ctrlIds = ctrlRows.map((c) => c.id);
+          if (ctrlIds.length > 0) {
+            await client.query(
+              "DELETE FROM audit_logs WHERE entity_type = 'risk_control' AND entity_id = ANY($1::int[])",
+              [ctrlIds]
+            );
+            await client.query('DELETE FROM risk_controls WHERE id = ANY($1::int[])', [ctrlIds]);
+          }
+          await client.query(
+            "DELETE FROM audit_logs WHERE entity_type = 'hazard' AND entity_id = ANY($1::int[])",
+            [createdHazardIds]
+          );
+          await client.query('DELETE FROM hazards WHERE id = ANY($1::int[])', [createdHazardIds]);
         }
-        await client.query(
-          "DELETE FROM audit_logs WHERE entity_type = 'hazard' AND entity_id = ANY($1::int[])",
-          [createdHazardIds]
-        );
-        await client.query('DELETE FROM hazards WHERE id = ANY($1::int[])', [createdHazardIds]);
+        if (createdDeviceIds.length > 0) {
+          await client.query(
+            "DELETE FROM audit_logs WHERE entity_type = 'device' AND entity_id = ANY($1::int[])",
+            [createdDeviceIds]
+          );
+          await client.query('DELETE FROM devices WHERE id = ANY($1::int[])', [createdDeviceIds]);
+        }
       });
     }
     await db.pool.end();
@@ -231,6 +241,61 @@ describe('Assignment B - Risk Register API & Scoring Matrix', () => {
       .set('Authorization', `Bearer ${viewerToken}`);
     expect(auditRes.status).toBe(200);
     expect(auditRes.body.length).toBeGreaterThan(0);
-    expect(auditRes.body.every((l) => ['hazard', 'risk_control'].includes(l.entity_type))).toBe(true);
+    expect(auditRes.body.every((l) => ['hazard', 'risk_control', 'device'].includes(l.entity_type))).toBe(true);
+  });
+
+  test('only admin can add a new device (201), duplicate code returns 409, non-admins get 403', async () => {
+    const adminToken = await loginAs('admin@eqms.local');
+    const code = `DEV-T${Date.now()}`;
+
+    for (const email of ['engineer@eqms.local', 'reviewer@eqms.local', 'viewer@eqms.local', 'author@eqms.local']) {
+      const token = await loginAs(email);
+      const denied = await request(app)
+        .post('/api/risks/devices')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          code,
+          name: 'Blocked Device',
+          intended_use: 'Test',
+          device_class: 'IIa',
+        });
+      expect(denied.status).toBe(403);
+    }
+
+    const createRes = await request(app)
+      .post('/api/risks/devices')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        code,
+        name: 'Infusion Pump Model X2',
+        intended_use: 'Controlled IV medication delivery in clinical wards.',
+        device_class: 'IIb',
+      });
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.code).toBe(code);
+    createdDeviceIds.push(createRes.body.id);
+
+    const dupRes = await request(app)
+      .post('/api/risks/devices')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        code,
+        name: 'Duplicate',
+        intended_use: 'Test',
+        device_class: 'IIb',
+      });
+    expect(dupRes.status).toBe(409);
+
+    const listRes = await request(app)
+      .get('/api/risks/devices')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.some((d) => d.code === code)).toBe(true);
+
+    const hazByDevice = await request(app)
+      .get(`/api/risks/hazards?device_id=${createRes.body.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(hazByDevice.status).toBe(200);
+    expect(hazByDevice.body).toHaveLength(0);
   });
 });
